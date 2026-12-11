@@ -2521,7 +2521,7 @@ function build(g){
   if(card){
     h+=gapTd(18);
     h+='<td width="96" valign="middle" align="center" style="width:96px;text-align:center;"><table '+TB+' width="96" style="width:96px;'+TS+'">';
-    h+='<tr><td align="center" style="text-align:center;font-size:1px;line-height:68px;"><a href="'+esc(card)+'" target="_blank" title="點擊或掃描加入通訊錄" style="text-decoration:none;"><img src="'+makeQR(card)+'" width="68" height="68" border="0" alt="Scan to save contact" style="width:68px;height:68px;border:0;"></a></td></tr>';
+    h+='<tr><td align="center" height="68" style="height:68px;text-align:center;font-size:1px;line-height:68px;"><a href="'+esc(card)+'" target="_blank" title="點擊或掃描加入通訊錄" style="text-decoration:none;"><img src="'+makeQR(card)+'" width="68" height="68" border="0" alt="Scan to save contact" style="width:68px;height:68px;border:0;vertical-align:top;"></a></td></tr>';
     h+=bs(4);
     h+=row('Scan&nbsp;to&nbsp;save&nbsp;contact',13,'font-size:9px;color:#86868b;text-align:center;white-space:nowrap;').replace('<td ','<td align="center" ');
     h+='</table></td>';
