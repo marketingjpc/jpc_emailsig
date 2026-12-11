@@ -73,7 +73,8 @@ button.ghost:hover{background:rgba(219,29,24,.08)}
 <p class="chk">複製前請確認姓名、分機、Email、展覽資訊無誤；貼上後用手機實際掃一次 QR Code。</p>
 <p class="chk" id="ghostNote" hidden>預覽中淺灰色的字是範例，填寫後會自動取代；沒填的欄位不會出現在簽名檔裡。</p>
 <ol class="steps">
-<li><b>Outlook</b>：設定 → 帳戶 → 簽名 → 新增簽名 → 貼上。</li>
+<li><b>Outlook（2021～2026 傳統版）</b>：檔案 → 選項 → 郵件 → 簽名 → 新增 → 在編輯區按 Ctrl+V 貼上。已針對 Word 排版引擎調整，各版本版面一致。</li>
+<li><b>新版 Outlook / Outlook 網頁版</b>：設定 → 帳戶 → 簽名 → 新增簽名 → 貼上。</li>
 <li><b>Gmail</b>：設定 → 查看所有設定 → 簽名 → 建立 → 貼上。</li>
 <li><b>Apple Mail</b>：設定 → 簽名 → 新增 → 取消勾選「永遠符合預設訊息字體」→ 貼上。</li>
 </ol>
@@ -2433,40 +2434,52 @@ function exParts(n,g){
     booth:bo?'<span style="color:#6e6e73;'+(bo.g?GCOL:'')+'">Booth </span>'+xs(bo,'font-weight:600;'):''
   };
 }
-function band(g){
+// ---- Outlook(Word 引擎)安全的表格積木 ----
+var TB='cellpadding="0" cellspacing="0" border="0"';
+var TS='border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;';
+function gapTd(w){return '<td width="'+w+'" style="width:'+w+'px;font-size:1px;line-height:1px;mso-line-height-rule:exactly;">&nbsp;</td>';}
+function bs(h,c){return '<tr><td'+(c?' colspan="'+c+'"':'')+' height="'+h+'" style="height:'+h+'px;font-size:1px;line-height:'+h+'px;mso-line-height-rule:exactly;">&nbsp;</td></tr>';}
+function row(inner,lh,extra){return '<tr><td height="'+lh+'" style="height:'+lh+'px;line-height:'+lh+'px;mso-line-height-rule:exactly;'+(extra||'')+'">'+inner+'</td></tr>';}
+function img(src,w,h,alt,extra){return '<img src="'+src+'" width="'+w+'" height="'+h+'" border="0" alt="'+esc(alt)+'"'+(extra||'')+' style="width:'+w+'px;height:'+h+'px;border:0;vertical-align:middle;">';}
+
+function band(g,W){
   if(!EXN)return '';
-  var h='<tr><td style="background:#f5f5f7;padding:9px 18px;'+BC+'"><table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;"><tr>';
+  var IW=W-36;
+  var h='<tr><td bgcolor="#f5f5f7" style="background:#f5f5f7;"><table '+TB+' width="'+W+'" bgcolor="#f5f5f7" style="width:'+W+'px;background:#f5f5f7;'+TS+'">'+bs(9,3)+'<tr>'+gapTd(18)+'<td width="'+IW+'" valign="top" style="width:'+IW+'px;"><table '+TB+' width="'+IW+'" style="width:'+IW+'px;'+TS+'"><tr>';
   if(EXN===1){
     var p=exParts(1,g);
-    h+='<td width="100%" style="vertical-align:top;padding:0;'+BC+'">'+[p.head,p.loc,p.booth].filter(Boolean).join(NB+'<span style="color:#d2d2d7;">|</span>'+NB)+'</td>';
+    h+='<td width="'+IW+'" valign="top" style="'+BC+'">'+[p.head,p.loc,p.booth].filter(Boolean).join(NB+'<span style="color:#d2d2d7;">|</span>'+NB)+'</td>';
   }else{
-    [1,2].forEach(function(n){
-      var p=exParts(n,g);
-      h+='<td width="50%" style="vertical-align:top;padding:'+(n===1?'0 14px 0 0;':'0 0 0 14px;border-left:1px solid #e3e3e8;')+BC+'">'+[p.head,p.loc,p.booth].filter(Boolean).join('<br>')+'</td>';
-    });
+    var a=Math.floor((IW-29)/2),b=IW-29-a;
+    var p1=exParts(1,g),p2=exParts(2,g);
+    h+='<td width="'+a+'" valign="top" style="width:'+a+'px;'+BC+'">'+[p1.head,p1.loc,p1.booth].filter(Boolean).join('<br>')+'</td>';
+    h+=gapTd(14);
+    h+='<td width="1" bgcolor="#e3e3e8" style="width:1px;background:#e3e3e8;font-size:1px;line-height:1px;">&nbsp;</td>';
+    h+=gapTd(14);
+    h+='<td width="'+b+'" valign="top" style="width:'+b+'px;'+BC+'">'+[p2.head,p2.loc,p2.booth].filter(Boolean).join('<br>')+'</td>';
   }
-  return h+'</tr></table></td></tr>';
+  return h+'</tr></table></td>'+gapTd(18)+'</tr>'+bs(9,3)+'</table></td></tr>';
 }
 
 // ---- signature HTML ----
-var FONT="-apple-system,'SF Pro Text','Helvetica Neue','PingFang TC','Microsoft JhengHei',Arial,sans-serif";
+// Outlook 2021–2026(傳統版)都用 Word 引擎：只用 table + 固定 px 寬度、不用 padding 撐寬、圖片同時寫 width/height
+var FONT="'Microsoft JhengHei','PingFang TC',Arial,'Helvetica Neue',sans-serif";
 // ---- auto width: keep name + title on one line ----
 var meas=document.createElement('span');
 meas.style.cssText='position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap;font-family:'+FONT;
 document.body.appendChild(meas);
 function tw(t,size,weight,ls){meas.style.fontSize=size+'px';meas.style.fontWeight=weight;meas.style.letterSpacing=ls||'normal';meas.textContent=t;return meas.getBoundingClientRect().width;}
 function nb(t){return esc(t).replace(/ /g,'&nbsp;');}
-// room left for the name column = table width - logo cell(102) - name cell padding+border(37) - QR cell(96)
+// room left for the name column = table width - fixed columns(139) - QR column(96)
 function room(w,hasQR){return w-139-(hasQR?96:0);}
 function layout(name,title,hasQR){
   var W=500;
   if(!title)return {W:W,stack:false};
-  var nw=tw(name,15,600,'-0.1px'),ttw=tw(title,11,400);
-  var need=Math.ceil((nw+14+ttw)*1.08)+4;            // name + gap + title, with a safety margin for other fonts
+  var nw=tw(name,15,600),ttw=tw(title,11,400);
+  var need=Math.ceil((nw+14+ttw)*1.08)+4;
   var gap=need-room(W,hasQR);
   if(gap<=0)return {W:W,stack:false};
-  if(gap<=100)return {W:Math.ceil((W+gap)/10)*10,stack:false};   // grow the signature, up to 600px wide
-  // very long title: put it on its own line under the name (still never broken in two)
+  if(gap<=100)return {W:Math.ceil((W+gap)/10)*10,stack:false};
   var st=Math.ceil(Math.max(nw,ttw)*1.08)+4,g2=st-room(W,hasQR);
   return {W:g2<=0?W:Math.min(W+100,Math.ceil((W+g2)/10)*10),stack:true};
 }
@@ -2476,33 +2489,46 @@ function build(g){
   var title=val('title'),phone=val('phone'),ext=val('ext'),email=val('email'),card=val('card');
   var telHref='tel:'+phone.replace(/[^\d+]/g,'')+(ext?','+ext.replace(/\D/g,''):'');
   var phoneTxt=phone+(ext?' Ext. '+ext:'');
-  var line='font-size:11.5px;line-height:18px;color:#1d1d1f;';
-  var L=layout(name,title,!!card);
-  var h='<table cellpadding="0" cellspacing="0" border="0" width="'+L.W+'" style="font-family:'+FONT+';background:#ffffff;border-collapse:collapse;">';
-  h+='<tr><td style="padding:0;border-top:1px solid #d2d2d7;font-size:0;line-height:0;height:0;">&nbsp;</td></tr>';
-  h+='<tr><td style="height:14px;font-size:0;line-height:0;">&nbsp;</td></tr>';
-  h+='<tr><td style="padding:'+(EXN?'0 0 14px 0':'0')+';"><table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;"><tr>';
-  h+='<td style="vertical-align:middle;width:84px;padding:0 18px 0 0;"><img src="'+A.logo+'" width="84" alt="JPC connectivity" style="display:block;border:0;"></td>';
-  h+='<td nowrap="nowrap" style="vertical-align:middle;padding:0 18px;border-left:1px solid #e5e5ea;white-space:nowrap;">';
-  h+='<div style="line-height:22px;white-space:nowrap;"><span style="font-size:15px;font-weight:600;color:#1d1d1f;letter-spacing:-0.1px;white-space:nowrap;">'+nb(name)+'</span>';
-  if(title&&!L.stack)h+='&nbsp;&nbsp;<span style="font-size:11px;font-weight:400;color:#6e6e73;padding-left:4px;white-space:nowrap;">'+nb(title)+'</span>';
-  h+='</div>';
-  if(title&&L.stack)h+='<div style="line-height:16px;white-space:nowrap;"><span style="font-size:11px;font-weight:400;color:#6e6e73;white-space:nowrap;">'+nb(title)+'</span></div>';
-  h+='<div style="height:5px;line-height:5px;font-size:0;">&nbsp;</div>';
-  if(phone)h+='<div style="'+line+'"><span style="color:#db1d18;font-weight:600;">T</span>&nbsp;&nbsp;<a href="'+esc(telHref)+'" style="color:#1d1d1f;text-decoration:none;">'+esc(phoneTxt)+'</a></div>';
-  if(email)h+='<div style="'+line+'"><span style="color:#db1d18;font-weight:600;">E</span>&nbsp;&nbsp;<a href="mailto:'+esc(email)+'" style="color:#1d1d1f;text-decoration:none;">'+esc(email)+'</a></div>';
-  h+='<div style="height:7px;line-height:7px;font-size:0;">&nbsp;</div>';
-  h+='<table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;"><tr><td style="vertical-align:middle;"><table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;"><tr>';
+  var line='font-size:11.5px;color:#1d1d1f;';
+  var L=layout(name,title,!!card),W=L.W,NW=W-139-(card?96:0);
+  var h='<table '+TB+' width="'+W+'" bgcolor="#ffffff" style="width:'+W+'px;background:#ffffff;'+TS+'font-family:'+FONT+';">';
+  // 頂線 + 間距
+  h+='<tr><td height="14" style="height:14px;border-top:1px solid #d2d2d7;font-size:1px;line-height:14px;mso-line-height-rule:exactly;">&nbsp;</td></tr>';
+  h+='<tr><td><table '+TB+' width="'+W+'" style="width:'+W+'px;'+TS+'"><tr>';
+  // Logo
+  h+='<td width="84" valign="middle" style="width:84px;font-size:1px;line-height:42px;"><img src="'+A.logo+'" width="84" height="42" border="0" alt="JPC connectivity" style="width:84px;height:42px;border:0;"></td>';
+  h+=gapTd(18);
+  h+='<td width="1" bgcolor="#e5e5ea" style="width:1px;background:#e5e5ea;font-size:1px;line-height:1px;">&nbsp;</td>';
+  h+=gapTd(18);
+  // 文字欄
+  h+='<td width="'+NW+'" valign="middle" nowrap="nowrap" style="width:'+NW+'px;white-space:nowrap;">';
+  h+='<table '+TB+' width="'+NW+'" style="width:'+NW+'px;'+TS+'">';
+  h+=row('<span style="font-size:15px;font-weight:600;color:#1d1d1f;white-space:nowrap;">'+nb(name)+'</span>'+((title&&!L.stack)?'&nbsp;&nbsp;&nbsp;<span style="font-size:11px;font-weight:400;color:#6e6e73;white-space:nowrap;">'+nb(title)+'</span>':''),22,'font-size:15px;white-space:nowrap;');
+  if(title&&L.stack)h+=row('<span style="font-size:11px;font-weight:400;color:#6e6e73;white-space:nowrap;">'+nb(title)+'</span>',16,'font-size:11px;white-space:nowrap;');
+  h+=bs(5);
+  if(phone)h+=row('<span style="color:#db1d18;font-weight:600;">T</span>&nbsp;&nbsp;<a href="'+esc(telHref)+'" style="color:#1d1d1f;text-decoration:none;">'+esc(phoneTxt)+'</a>',18,line);
+  if(email)h+=row('<span style="color:#db1d18;font-weight:600;">E</span>&nbsp;&nbsp;<a href="mailto:'+esc(email)+'" style="color:#1d1d1f;text-decoration:none;">'+esc(email)+'</a>',18,line);
+  h+=bs(7);
+  // 社群圖示 + 標語(同一排，全部固定寬度)
+  h+='<tr><td><table '+TB+' width="'+NW+'" style="width:'+NW+'px;'+TS+'"><tr>';
   [['web','https://www.jpcco.com','Website',1],['yt','https://www.youtube.com/@jpcconnectivity986','YouTube',1],['li','https://www.linkedin.com/company/jpc%E4%BD%B3%E5%BF%85%E7%90%AA%E5%9C%8B%E9%9A%9B%E8%82%A1%E4%BB%BD%E6%9C%89%E9%99%90%E5%85%AC%E5%8F%B8','LinkedIn',0]].forEach(function(s){
-    h+='<td style="padding:0 '+(s[3]?'6px':'0')+' 0 0;font-size:0;line-height:0;"><a href="'+s[1]+'" style="text-decoration:none;"><img src="'+A[s[0]]+'" width="20" height="20" alt="'+s[2]+'" data-hover="'+A[s[0]+'h']+'" style="display:block;border:0;"></a></td>';
+    h+='<td width="20" valign="middle" style="width:20px;font-size:1px;line-height:20px;"><a href="'+s[1]+'" style="text-decoration:none;"><img src="'+A[s[0]]+'" width="20" height="20" border="0" alt="'+s[2]+'" data-hover="'+A[s[0]+'h']+'" style="width:20px;height:20px;border:0;"></a></td>';
+    if(s[3])h+=gapTd(6);
   });
-  h+='</tr></table></td><td style="vertical-align:middle;text-align:right;"><img src="'+A.tag+'" width="104" alt="Together We Connect" style="display:block;border:0;margin-left:auto;"></td></tr></table></td>';
+  h+='<td width="'+(NW-72)+'" align="right" valign="middle" style="width:'+(NW-72)+'px;text-align:right;font-size:1px;line-height:16px;"><img src="'+A.tag+'" width="104" height="16" border="0" align="right" alt="Together We Connect" style="width:104px;height:16px;border:0;"></td>';
+  h+='</tr></table></td></tr></table></td>';
+  // QR
   if(card){
-    h+='<td width="96" style="vertical-align:middle;text-align:center;width:96px;"><a href="'+esc(card)+'" target="_blank" title="點擊或掃描加入通訊錄" style="text-decoration:none;"><img src="'+makeQR(card)+'" width="68" height="68" border="0" alt="Scan to save contact" style="display:block;border:0;margin:0 auto;"></a>';
-    h+='<div style="font-size:9px;line-height:13px;color:#86868b;margin:4px 0 0 0;text-align:center;white-space:nowrap;">Scan&nbsp;to&nbsp;save&nbsp;contact</div></td>';
+    h+=gapTd(18);
+    h+='<td width="96" valign="middle" align="center" style="width:96px;text-align:center;"><table '+TB+' width="96" style="width:96px;'+TS+'">';
+    h+='<tr><td align="center" style="text-align:center;font-size:1px;line-height:68px;"><a href="'+esc(card)+'" target="_blank" title="點擊或掃描加入通訊錄" style="text-decoration:none;"><img src="'+makeQR(card)+'" width="68" height="68" border="0" alt="Scan to save contact" style="width:68px;height:68px;border:0;"></a></td></tr>';
+    h+=bs(4);
+    h+=row('Scan&nbsp;to&nbsp;save&nbsp;contact',13,'font-size:9px;color:#86868b;text-align:center;white-space:nowrap;').replace('<td ','<td align="center" ');
+    h+='</table></td>';
   }
   h+='</tr></table></td></tr>';
-  h+=band(g);
+  if(EXN)h+='<tr><td height="14" style="height:14px;font-size:1px;line-height:14px;mso-line-height-rule:exactly;">&nbsp;</td></tr>';
+  h+=band(g,W);
   h+='</table>';
   return h;
 }
